@@ -28,6 +28,21 @@ export type EvaluateResponse = {
   message?: string | null;
 };
 
+export type VisualizationPoint = {
+  x: number;
+  y: number;
+  z: number;
+  documentId: string;
+  filename: string;
+  chunkIndex: number;
+  preview: string;
+};
+
+export function getVisualizationData(documentId?: string) {
+  const q = documentId ? `?documentId=${encodeURIComponent(documentId)}` : "";
+  return http<{ points: VisualizationPoint[] }>(`/api/visualization${q}`);
+}
+
 const baseUrl = process.env.NEXT_PUBLIC_BACKEND_URL;
 if (!baseUrl) {
   // This throws only during build/runtime on the server; client uses injected env.

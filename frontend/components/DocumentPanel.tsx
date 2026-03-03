@@ -2,13 +2,13 @@
 
 import { useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { Trash2 } from "lucide-react";
+import { Trash2, BarChart3 } from "lucide-react";
 import { toast } from "sonner";
 import { listDocuments, deleteDocument, uploadPdf, type DocumentItem } from "@/lib/api";
-import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { UploadZone } from "./UploadZone";
+import { EmbeddingVisualization } from "./EmbeddingVisualization";
 
 function formatFileSize(bytes: number): string {
   if (bytes < 1024) return `${bytes} B`;
@@ -36,6 +36,8 @@ interface DocumentPanelProps {
 export function DocumentPanel({ selectedIds, onSelectionChange }: DocumentPanelProps) {
   const queryClient = useQueryClient();
   const [uploadProgress, setUploadProgress] = useState<number | null>(null);
+  const [vizOpen, setVizOpen] = useState(false);
+  const [vizDocument, setVizDocument] = useState<{ documentId: string; filename: string } | null>(null);
 
   const { data: documents = [], isLoading } = useQuery({
     queryKey: ["documents"],
@@ -80,7 +82,28 @@ export function DocumentPanel({ selectedIds, onSelectionChange }: DocumentPanelP
       <div className="border-b border-gray-200 p-4">
         <h1 className="text-lg font-semibold text-black">DocuMind</h1>
         <p className="mt-0.5 text-xs text-gray-500">Ask anything about any document.</p>
+        <Button
+          variant="secondary"
+          size="sm"
+          className="mt-3 w-full gap-2"
+          onClick={() => {
+            setVizDocument(null);
+            setVizOpen(true);
+          }}
+        >
+          <BarChart3 className="h-4 w-4" />
+          View all embeddings (3D)
+        </Button>
       </div>
+      <EmbeddingVisualization
+        open={vizOpen}
+        onOpenChange={(open) => {
+          setVizOpen(open);
+          if (!open) setVizDocument(null);
+        }}
+        documentId={vizDocument?.documentId}
+        titleLabel={vizDocument ? vizDocument.filename : undefined}
+      />
 
       <div className="flex-1 overflow-auto p-4 space-y-4">
         <UploadZone
@@ -115,15 +138,30 @@ export function DocumentPanel({ selectedIds, onSelectionChange }: DocumentPanelP
                       {formatFileSize(doc.fileSize)} · {formatDate(doc.uploadedAt)}
                     </p>
                   </div>
-                  <Button
-                    variant="ghost"
-                    size="icon"
-                    className="h-8 w-8 shrink-0 opacity-0 group-hover:opacity-100"
-                    onClick={() => deleteMutation.mutate(doc.documentId)}
-                    disabled={deleteMutation.isPending}
-                  >
-                    <Trash2 className="h-4 w-4 text-gray-500" />
-                  </Button>
+                  <div className="flex shrink-0 items-center gap-0.5 opacity-0 group-hover:opacity-100">
+                    <Button
+                      variant="ghost"
+                      size="icon"
+                      className="h-8 w-8"
+                      onClick={() => {
+                        setVizDocument({ documentId: doc.documentId, filename: doc.filename });
+                        setVizOpen(true);
+                      }}
+                      title="Visualize embedding chart"
+                    >
+                      <BarChart3 className="h-4 w-4 text-gray-500" />
+                    </Button>
+                    <Button
+                      variant="ghost"
+                      size="icon"
+                      className="h-8 w-8"
+                      onClick={() => deleteMutation.mutate(doc.documentId)}
+                      disabled={deleteMutation.isPending}
+                      title="Delete document"
+                    >
+                      <Trash2 className="h-4 w-4 text-gray-500" />
+                    </Button>
+                  </div>
                 </li>
               ))}
             </ul>

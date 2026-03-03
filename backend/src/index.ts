@@ -11,6 +11,7 @@ import { ChromaService } from "./services/chromaService";
 import { documentsRouter } from "./routes/documents";
 import { chatRouter } from "./routes/chat";
 import { evaluateRouter } from "./routes/evaluate";
+import { visualizationRouter } from "./routes/visualization";
 
 const env = loadEnv(process.env);
 const logger = createLogger(env.NODE_ENV);
@@ -42,6 +43,7 @@ app.get("/api/health", async (req, res) => {
 app.use("/api/documents", documentsRouter({ chroma }));
 app.use("/api/chat", chatRouter({ chroma, llm }));
 app.use("/api/evaluate", evaluateRouter({ evaluationServiceUrl: env.EVALUATION_SERVICE_URL }));
+app.use("/api/visualization", visualizationRouter({ chroma }));
 
 app.use(errorHandler);
 

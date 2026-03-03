@@ -29,7 +29,8 @@ export class ChromaService {
   async heartbeat(): Promise<boolean> {
     try {
       const client = await this.vectorStore.ensureCollection();
-      await client.heartbeat();
+      const c = client as unknown as { heartbeat?: () => Promise<unknown> };
+      if (c.heartbeat) await c.heartbeat();
       return true;
     } catch {
       return false;
@@ -70,7 +71,7 @@ export class ChromaService {
 
   async listDocumentMetas(): Promise<ChromaChunkMetadata[]> {
     const collection = await this.vectorStore.ensureCollection();
-    const getAll = await collection.get({ include: ["metadatas"] });
+    const getAll = await collection.get({ include: ["metadatas"] as never });
     const raw = getAll.metadatas ?? [];
     const metas = (Array.isArray(raw) ? raw.flat() : []).filter(Boolean) as ChromaChunkMetadata[];
     return metas;
@@ -80,11 +81,48 @@ export class ChromaService {
     const collection = await this.vectorStore.ensureCollection();
     const res = await collection.get({
       where: { documentId, chunkIndex: 0 },
-      include: ["documents"]
+      include: ["documents"] as never
     });
     const docs = (res.documents ?? []).flat().filter(Boolean) as string[];
     if (!docs.length) return null;
     return docs[0].slice(0, 200);
+  }
+
+  /** Fetches all chunk embeddings + metadata for 3D visualization. Optional documentId filters to one document. */
+  async getAllForVisualization(documentId?: string): Promise<{
+    embeddings: number[][];
+    metadatas: ChromaChunkMetadata[];
+    documents: string[];
+  }> {
+    const collection = await this.vectorStore.ensureCollection();
+    const getOpts = documentId
+      ? { where: { documentId } as Record<string, string>, include: ["embeddings", "metadatas", "documents"] as string[] }
+      : { include: ["embeddings", "metadatas", "documents"] as string[] };
+    const res = await collection.get(getOpts as never);
+    const rawIds = (res.ids ?? []).flat();
+    const rawEmbeddings = (res.embeddings ?? []) as unknown[];
+    const rawMetas = ((res.metadatas ?? []) as (ChromaChunkMetadata | null | undefined)[]);
+    const rawDocs = ((res.documents ?? []).flat() as string[]);
+    const embeddings: number[][] = [];
+    const metadatas: ChromaChunkMetadata[] = [];
+    const documents: string[] = [];
+    for (let i = 0; i < rawIds.length; i++) {
+      const emb = rawEmbeddings[i];
+      const vec = Array.isArray(emb) ? (emb as number[]) : undefined;
+      if (!vec || vec.length === 0) continue;
+      embeddings.push(vec);
+      const m = rawMetas[i];
+      metadatas.push({
+        documentId: (m && typeof m === "object" && m.documentId) ? m.documentId : "",
+        filename: (m && typeof m === "object" && m.filename) ? m.filename : "",
+        fileSize: (m && typeof m === "object" && typeof m.fileSize === "number") ? m.fileSize : 0,
+        totalChunks: (m && typeof m === "object" && typeof m.totalChunks === "number") ? m.totalChunks : 0,
+        chunkIndex: (m && typeof m === "object" && typeof m.chunkIndex === "number") ? m.chunkIndex : i,
+        uploadedAt: (m && typeof m === "object" && m.uploadedAt) ? m.uploadedAt : ""
+      });
+      documents.push(typeof rawDocs[i] === "string" ? rawDocs[i] : "");
+    }
+    return { embeddings, metadatas, documents };
   }
 }
 
