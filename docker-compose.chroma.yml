@@ -1,0 +1,17 @@
+# Run only ChromaDB for local development.
+# Start with: docker compose -f docker-compose.chroma.yml up -d
+# Then start backend (npm run dev in backend/) and frontend.
+# Backend .env must have: CHROMA_HOST=localhost CHROMA_PORT=8000
+# If you also run the evaluation service, use a different port (e.g. 8002) and set EVALUATION_SERVICE_URL=http://localhost:8002
+
+services:
+  chromadb:
+    image: chromadb/chroma:latest
+    container_name: documind-chromadb
+    ports:
+      - "8000:8000"
+    volumes:
+      - chroma-data:/data
+
+volumes:
+  chroma-data:

@@ -1,0 +1,41 @@
+# Dependencies
+node_modules/
+frontend/node_modules/
+backend/node_modules/
+.pnp
+.pnp.js
+
+# Env and secrets (never commit keys)
+.env
+.env.local
+.env.*.local
+frontend/.env
+backend/.env
+evaluation/.env
+
+# Build outputs
+.next/
+out/
+frontend/.next/
+backend/dist/
+build/
+
+# Python
+evaluation/.venv/
+__pycache__/
+*.py[cod]
+*.egg-info/
+.eggs/
+
+# IDE and OS
+.idea/
+.vscode/
+*.swp
+.DS_Store
+
+# Logs and debug
+*.log
+npm-debug.log*
+
+# Chroma / Docker
+chroma-data/

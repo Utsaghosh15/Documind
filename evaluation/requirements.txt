@@ -1,0 +1,7 @@
+fastapi==0.115.8
+uvicorn==0.34.0
+ragas==0.2.10
+pandas==2.2.3
+datasets==3.2.0
+numpy<2
+python-dotenv==1.0.1
